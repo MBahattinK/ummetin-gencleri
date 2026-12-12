@@ -1,0 +1,22 @@
+rules_version = '2';
+// Firebase konsolu > Firestore Database > Kurallar sekmesine yapıştırın.
+// KURUCU_EPOSTA yerine kendi Google e-posta adresinizi (küçük harfle) yazın.
+// Bu kişi her zaman yöneticidir; diğer sorumlular sayfadaki "Yetkililer" sekmesinden eklenir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function founder() { return signedIn() && email() == "KURUCU_EPOSTA"; }
+    function accPath() { return /databases/$(database)/documents/settings/access; }
+    function acc() { return get(accPath()).data; }
+    function admin() { return founder() || (signedIn() && exists(accPath()) && email() in acc().get('admins', [])); }
+    function editor() { return admin() || (signedIn() && exists(accPath()) && email() in acc().get('editors', [])); }
+
+    match /committees/{id} { allow read: if true; allow write: if editor(); }
+    match /events/{id}     { allow read: if true; allow write: if editor(); }
+    match /tasks/{id}      { allow read: if true; allow write: if editor(); }
+
+    // E-posta listesi herkese açık değildir.
+    match /settings/access { allow read: if editor(); allow write: if admin(); }
+  }
+}
