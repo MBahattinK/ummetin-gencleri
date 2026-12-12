@@ -128,7 +128,6 @@ function renderAuth() {
   $("#loginBtn").textContent = m ? "Çıkış" : "Sorumlu girişi";
   for (const id of ["newTask", "newCom", "newEv"]) $("#" + id).hidden = !canEdit();
   $("#navAdmin").hidden = S.role !== "admin";
-  if (S.role !== "admin" && location.hash === "#yetkililer") location.hash = "#pano";
 }
 
 function renderAll() { renderSpot(); renderFilters(); renderBoard(); renderCom(); renderEv(); renderAuth(); }
