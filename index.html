@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-sec="e">
 <header>
 <svg class="sky" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
  <g fill="#f4ecda" opacity=".7"><circle cx="90" cy="60" r="1.4"/><circle cx="230" cy="120" r="1"/><circle cx="420" cy="40" r="1.3"/><circle cx="610" cy="90" r="1"/><circle cx="760" cy="30" r="1.5"/><circle cx="880" cy="140" r="1"/><circle cx="1010" cy="70" r="1.2"/><circle cx="1150" cy="40" r="1"/><circle cx="330" cy="190" r=".9"/><circle cx="700" cy="170" r=".9"/></g>
@@ -24,14 +24,14 @@
 </svg>
 <div class="wrap">
  <div class="top">
-  <div class="brand">Ümmetin Gençleri</div>
+  <div class="brand">Ümmetin Gençleri <span class="sec">· Erkekler</span></div>
   <nav aria-label="Bölümler">
    <a href="#pano" data-v="pano">Görevler</a>
    <a href="#komiteler" data-v="komiteler">Komiteler</a>
    <a href="#etkinlikler" data-v="etkinlikler">Etkinlikler</a>
    <a href="#yetkililer" data-v="yetkililer" hidden id="navAdmin">Yetkililer</a>
   </nav>
-  <div class="auth"><span id="who"></span><button class="btn ghost sm" id="loginBtn" type="button">Sorumlu girişi</button></div>
+  <div class="auth"><a id="otherSec" href="hanimlar/" hidden>Hanımlar bölümü →</a><span id="who"></span><button class="btn ghost sm" id="loginBtn" type="button">Sorumlu girişi</button></div>
  </div>
  <div class="hero">
   <div>
@@ -68,10 +68,11 @@
 
  <section id="v-yetkililer" hidden>
   <div class="secthead"><h2>Yetkililer</h2></div>
-  <p class="note">Bir kişiyi adıyla ekleyin; sistem ona özel bir giriş kodu üretir. Kodu kişiye siz iletin; o da "Sorumlu girişi" düğmesinden bu kodla girer. Kodu kaldırdığınızda yetkisi hemen biter. Bu liste yalnızca yöneticilere görünür.</p>
+  <p class="note">Bir kişiyi adıyla ekleyin; sistem ona özel bir giriş kodu üretir. Kodu kişiye siz iletin; o da "Sorumlu girişi" düğmesinden bu kodla girer. Kodu kaldırdığınızda yetkisi hemen biter. Sorumlu yalnızca kendi bölümünde düzenleme yapabilir; yöneticiler iki bölümü de yönetir. Bu liste yalnızca yöneticilere görünür.</p>
   <form id="accForm" class="accform">
    <input name="name" required maxlength="40" placeholder="Ad Soyad" aria-label="Ad Soyad">
-   <select name="role" aria-label="Rol"><option value="editor">Sorumlu</option><option value="admin">Yönetici</option></select>
+   <select name="role" aria-label="Rol"><option value="editor">Sorumlu</option><option value="admin">Yönetici (iki bölüm)</option></select>
+   <select name="sec" aria-label="Bölüm"><option value="e">Erkekler</option><option value="h">Hanımlar</option></select>
    <button class="btn" type="submit">Ekle</button>
   </form>
   <div class="err" id="accErr"></div>

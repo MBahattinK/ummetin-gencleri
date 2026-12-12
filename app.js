@@ -7,13 +7,18 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ST = { todo: "Yapılacak", doing: "Sürüyor", done: "Tamam" };
 const NEXT = { todo: "doing", doing: "done", done: "todo" };
+const SEC = document.body.dataset.sec === "h" ? "h" : "e";
+const SECN = { e: "Erkekler", h: "Hanımlar" };
+const SITE = "https://mbahattink.github.io/ummetin-gencleri/";
+const secUrl = s => SITE + (s === "h" ? "hanimlar/" : "");
+const C = n => (SEC === "h" && n !== "events" ? "h_" + n : n); // etkinlikler ortak, komite ve görevler bölüme ait
 const S = { com: [], ev: [], task: [], got: {}, fEv: null, fSt: "", q: "", me: null, role: "viewer", codes: [] };
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // karışan karakterler (0/O, 1/I/L) yok
 const newCode = () => [...crypto.getRandomValues(new Uint32Array(8))].map(n => ALPHA[n % ALPHA.length]).join("");
 const showCode = c => String(c).replace(/^(.{4})(.{4})$/, "$1-$2");
 const normCode = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
 const fmtAt = ts => { const d = ts?.toDate?.(); return d ? d.toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; };
-const canEdit = () => S.role === "editor" || S.role === "admin";
+const canEdit = () => S.role === "admin" || (S.role === "editor" && S.me?.sec === SEC);
 
 const pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
 const todayS = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -113,18 +118,21 @@ function renderEv() {
 }
 
 function renderAcc() {
-  const l = [...S.codes].sort((a, b) => (a.role === "admin" ? 0 : 1) - (b.role === "admin" ? 0 : 1) || String(a.name).localeCompare(String(b.name), "tr"));
+  // önce yöneticiler, sonra bu bölümün sorumluları, sonra diğer bölüm
+  const rank = c => c.role === "admin" ? 0 : (c.sec === "h" ? "h" : "e") === SEC ? 1 : 2;
+  const l = [...S.codes].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), "tr"));
   $("#accList").innerHTML = l.map(c => {
     const mine = S.me?.code === c.id;
-    return `<div class="row"><div><h3>${esc(c.name)}</h3><p>${c.role === "admin" ? "Yönetici" : "Sorumlu"}${mine ? " · siz" : ""}</p><div class="code">${esc(showCode(c.id))}</div></div>
-     <div class="rowbtns"><button type="button" class="btn ghost sm" data-copy="${esc(showCode(c.id))}" data-n="${esc(c.name)}">Mesajı kopyala</button>
+    return `<div class="row"><div><h3>${esc(c.name)}</h3><p>${c.role === "admin" ? "Yönetici (iki bölüm)" : "Sorumlu · " + SECN[c.sec === "h" ? "h" : "e"]}${mine ? " · siz" : ""}</p><div class="code">${esc(showCode(c.id))}</div></div>
+     <div class="rowbtns"><button type="button" class="btn ghost sm" data-copy="${esc(showCode(c.id))}" data-n="${esc(c.name)}" data-u="${esc(secUrl(c.role === "admin" ? SEC : c.sec))}">Mesajı kopyala</button>
      ${mine ? "" : `<button type="button" class="btn danger sm" data-rm="${esc(c.id)}">Kaldır</button>`}</div></div>`;
   }).join("") || '<div class="empty">Henüz kimse eklenmedi.</div>';
 }
 
 function renderAuth() {
   const m = S.me;
-  $("#who").textContent = m ? `${m.name} · ${m.role === "admin" ? "yönetici" : "sorumlu"}` : "";
+  $("#who").textContent = m ? `${m.name} · ${m.role === "admin" ? "yönetici" : "sorumlu"}${m.role === "editor" && m.sec !== SEC ? " (" + SECN[m.sec] + "; bu bölümde yalnızca görüntüleme)" : ""}` : "";
+  $("#otherSec").hidden = S.role !== "admin";
   $("#loginBtn").textContent = m ? "Çıkış" : "Sorumlu girişi";
   for (const id of ["newTask", "newCom", "newEv"]) $("#" + id).hidden = !canEdit();
   $("#navAdmin").hidden = S.role !== "admin";
@@ -172,7 +180,7 @@ function start() {
     if (key === "ev" && S.fEv === null) { const n = nextEv(); S.fEv = n ? n.id : ""; }
     renderAll();
   }, err => { clearTimeout(timer); setStatus("Veriler okunamadı (" + (err.code || "hata") + ").", true); });
-  sub("committees", "com"); sub("events", "ev"); sub("tasks", "task");
+  sub(C("committees"), "com"); sub("events", "ev"); sub(C("tasks"), "task");
 
   /* auth + role: her cihaz anonim bir oturum açar, oturum bir giriş koduna bağlanır */
   let codesUnsub = null, codeUnsub = null;
@@ -188,7 +196,7 @@ function start() {
     // kod silinirse ya da rolü değişirse anında yansısın
     codeUnsub = onSnapshot(doc(db, "codes", code), snap => {
       if (!snap.exists()) { setMe(null); signOut(auth); setStatus("Giriş kodunuz kaldırıldı; düzenleme yetkiniz sona erdi.", true); return; }
-      const c = snap.data(); setMe({ code, name: c.name, role: c.role === "admin" ? "admin" : "editor" });
+      const c = snap.data(); setMe({ code, name: c.name, role: c.role === "admin" ? "admin" : "editor", sec: c.sec === "h" ? "h" : "e" });
     }, () => {});
   }
   onAuthStateChanged(auth, async u => {
@@ -237,17 +245,17 @@ function start() {
   /* access management */
   $("#accForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const f = e.target, name = f.name.value.trim().replace(/\s+/g, " "), role = f.role.value;
+    const f = e.target, name = f.name.value.trim().replace(/\s+/g, " "), role = f.role.value, sec = f.sec.value === "h" ? "h" : "e";
     $("#accErr").textContent = "";
     if (!name) return;
     if (S.codes.some(c => c.name.toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"))) { $("#accErr").textContent = "Bu isimde biri zaten var; ayırt etmek için soyadını da yazın."; return; }
-    try { await setDoc(doc(db, "codes", newCode()), { name, role }); f.reset(); }
+    try { await setDoc(doc(db, "codes", newCode()), role === "admin" ? { name, role } : { name, role, sec }); f.reset(); }
     catch (err) { $("#accErr").textContent = errText(err); }
   });
   $("#accList").addEventListener("click", async e => {
     const cp = e.target.closest("[data-copy]");
     if (cp) {
-      const msg = `Selamün aleyküm ${cp.dataset.n}, Ümmetin Gençleri görev panosu için giriş kodun: ${cp.dataset.copy}\nhttps://mbahattink.github.io/ummetin-gencleri/ adresini açıp "Sorumlu girişi"ne bas ve bu kodu yaz.`;
+      const msg = `Selamün aleyküm ${cp.dataset.n}, Ümmetin Gençleri görev panosu için giriş kodun: ${cp.dataset.copy}\n${cp.dataset.u} adresini açıp "Sorumlu girişi"ne bas ve bu kodu yaz.`;
       try { await navigator.clipboard.writeText(msg); cp.textContent = "Kopyalandı"; setTimeout(() => cp.textContent = "Mesajı kopyala", 2000); }
       catch { $("#accErr").textContent = "Kopyalanamadı; kodu elle iletin."; }
       return;
@@ -302,7 +310,7 @@ function start() {
     const del = e.target.closest("[data-del]");
     if (del) {
       if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = "Emin misiniz? Sil"; return; }
-      try { await deleteDoc(doc(db, cur.kind, cur.id)); dlg.close(); } catch (err) { $("#dErr").textContent = errText(err); }
+      try { await deleteDoc(doc(db, C(cur.kind), cur.id)); dlg.close(); } catch (err) { $("#dErr").textContent = errText(err); }
     }
   });
   form.addEventListener("submit", async e => {
@@ -319,7 +327,7 @@ function start() {
     else if (cur.kind === "committees") d = { name: fd.name.trim(), lead: fd.lead.trim(), order: +fd.order || 99, desc: fd.desc.trim() };
     else d = { title: fd.title.trim(), date: fd.date, time: fd.time.trim(), place: fd.place.trim(), desc: fd.desc.trim() };
     const btn = form.querySelector("[type=submit]"); btn.disabled = true;
-    try { cur.id ? await setDoc(doc(db, cur.kind, cur.id), d) : await addDoc(collection(db, cur.kind), d); dlg.close(); }
+    try { cur.id ? await setDoc(doc(db, C(cur.kind), cur.id), d) : await addDoc(collection(db, C(cur.kind)), d); dlg.close(); }
     catch (err) { $("#dErr").textContent = errText(err); }
     finally { btn.disabled = false; }
   });
@@ -329,7 +337,7 @@ function start() {
     const cyc = e.target.closest("[data-cyc]");
     if (cyc) {
       const t = S.task.find(x => x.id === cyc.dataset.cyc); if (!t) return; cyc.disabled = true;
-      try { await updateDoc(doc(db, "tasks", t.id), { status: NEXT[t.status] || "doing", by: S.me.name, at: serverTimestamp() }); } catch (err) { setStatus(errText(err), true); cyc.disabled = false; }
+      try { await updateDoc(doc(db, C("tasks"), t.id), { status: NEXT[t.status] || "doing", by: S.me.name, at: serverTimestamp() }); } catch (err) { setStatus(errText(err), true); cyc.disabled = false; }
       return;
     }
     const add = e.target.closest("[data-addcom]");
@@ -367,9 +375,9 @@ function start() {
       ["medya", "Etkinlik sonrası paylaşım", 1]
     ];
     try {
-      for (const [i, [id, name, desc]] of coms.entries()) await setDoc(doc(db, "committees", id), { name, desc, lead: "", order: i + 1 });
+      for (const [i, [id, name, desc]] of coms.entries()) await setDoc(doc(db, C("committees"), id), { name, desc, lead: "", order: i + 1 });
       if (!S.task.length) for (const [i, [committee, title, n]] of tasks.entries())
-        await setDoc(doc(db, "tasks", "t" + String(i + 1).padStart(2, "0")), { title, committee, event: EV, people: [], need: n, status: "todo", due: "", note: "", by: S.me.name, at: serverTimestamp() });
+        await setDoc(doc(db, C("tasks"), "t" + String(i + 1).padStart(2, "0")), { title, committee, event: EV, people: [], need: n, status: "todo", due: "", note: "", by: S.me.name, at: serverTimestamp() });
       if (!S.ev.length) await setDoc(doc(db, "events", EV), {
         title: "Sabah Namazı Buluşması · Ricalü'l Fecr", date: "2026-12-20", time: "07.00 - 10.00", place: "Cami Kebir",
         desc: "Namaz öncesi vaaz, ikramlar ve sürpriz hediyeler, sohbet, zikir, Kur'an-ı Kerim ve ilahi dinletisi. Konuşmacılar: Dr. Yakup Aktaş, Halil İbrahim Arslan, Ahmet Kuzu."

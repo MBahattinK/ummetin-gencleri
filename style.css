@@ -88,3 +88,5 @@ textarea{resize:vertical;min-height:70px}
 .err{color:var(--err);font-size:14px;min-height:1em}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:20px 0 32px}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);padding:22px 0 28px}.two{grid-template-columns:minmax(0,1fr)}.filters{position:static}}
+.brand .sec{font-family:"Nunito Sans",sans-serif;font-weight:600;letter-spacing:0;color:var(--ink);font-size:15px}
+#otherSec{color:var(--gold);font-weight:700;text-decoration:none}

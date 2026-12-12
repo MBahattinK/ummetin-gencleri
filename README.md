@@ -6,6 +6,8 @@ Gençlik platformunun etkinlikleri için komite ve görev dağılım panosu.
 - **Sorumlular** yöneticinin verdiği kişiye özel giriş koduyla girip görev, komite ve etkinlik ekler/düzenler. Görevlerde son düzenleyenin adı görünür.
 - **Yöneticiler** "Yetkililer" sekmesinden kişileri adıyla ekler; sistem her birine 8 karakterlik bir kod üretir. Kod kaldırılınca yetki hemen biter.
 
+**İki bölüm:** Erkekler <https://mbahattink.github.io/ummetin-gencleri/>, Hanımlar <https://mbahattink.github.io/ummetin-gencleri/hanimlar/>. Etkinlikler ortaktır; komite ve görevler her bölümün kendinedir. Sorumlu kodu tek bölüme aittir, yönetici kodu ikisini de yönetir. `hanimlar/index.html`, `index.html`'in kopyasıdır (yalnızca `data-sec="h"`, başlık ve `../` yolları farklı); birini değiştirirken diğerini de güncelleyin.
+
 Sayfa GitHub Pages'te yayınlanır, veriler Firebase Firestore'da tutulur.
 
 ## Kurulum (bir kez)
