@@ -83,7 +83,7 @@ function renderBoard() {
   if (orphan.length) cols.push({ c: { id: "", name: "Komitesi belirsiz" }, ts: orphan });
   if (!cols.length) {
     $("#board").innerHTML = `<div class="empty">${S.got.com ? "Henüz komite yok." : "Yükleniyor…"}</div>` +
-      (S.got.com && S.got.ev && S.role === "admin" ? '<div><button type="button" class="btn" id="seedBtn">Başlangıç komitelerini, Sabah Namazı Buluşması etkinliğini ve görevlerini ekle</button></div>' : "");
+      (S.got.com && S.got.ev && S.role === "admin" ? '<div><button type="button" class="btn" id="seedBtn">Başlangıç komitelerini ekle</button></div>' : "");
     return;
   }
   $("#board").innerHTML = cols.map(({ c, ts }) => {
@@ -350,34 +350,13 @@ function start() {
     const b = e.target.closest("#seedBtn"); if (!b) return;
     b.disabled = true;
     const coms = [
-      ["program", "Program & İçerik", "Vaaz, sohbet, zikir, Kur'an-ı Kerim ve ilahi akışı; konuşmacılarla iletişim"],
-      ["ikram", "İkram & Hediye", "İkramlar ve sürpriz hediyeler"],
-      ["ulasim", "Ulaşım & Servis", "Yurtlara servis, güzergâh ve saatler"],
-      ["medya", "Medya & Tanıtım", "Afiş, sosyal medya, fotoğraf ve video"]
+      ["yonetim", "Yönetim"], ["iletisim", "İletişim"], ["sosyal-medya", "Sosyal Medya"],
+      ["karsilama", "Karşılama ve Yönlendirme"], ["mekan", "Mekân Hazırlığı ve Süsleme"],
+      ["ikram", "İkramlık Dağıtımı"], ["ek", "Ek"]
     ];
     const EV = "sabah-namazi-2026-12-20";
-    const tasks = [
-      ["program", "Konuşmacılarla saat ve konu teyidi", 1],
-      ["program", "Program akışı ve sunucu", 1],
-      ["program", "Ses sistemi ve mikrofon kontrolü", 1],
-      ["program", "Kur'an ve ilahi dinletisinin koordinasyonu", 1],
-      ["ikram", "İkramların tedariki", 2],
-      ["ikram", "Sürpriz hediyelerin hazırlanması", 2],
-      ["ikram", "Dağıtım ekibi", 4],
-      ["ikram", "Etkinlik sonrası toplama ve temizlik", 3],
-      ["ulasim", "Servis verilecek yurtların belirlenmesi", 1],
-      ["ulasim", "Araç ve şoför ayarlanması", 1],
-      ["ulasim", "Güzergâh ve saatlerin duyurulması", 1],
-      ["ulasim", "Her serviste bir sorumlu", 3],
-      ["medya", "Afişin gruplarda ve sosyal medyada paylaşılması", 2],
-      ["medya", "Yurtlarda duyuru yapılması", 3],
-      ["medya", "Fotoğraf ve video çekimi", 2],
-      ["medya", "Etkinlik sonrası paylaşım", 1]
-    ];
     try {
-      for (const [i, [id, name, desc]] of coms.entries()) await setDoc(doc(db, C("committees"), id), { name, desc, lead: "", order: i + 1 });
-      if (!S.task.length) for (const [i, [committee, title, n]] of tasks.entries())
-        await setDoc(doc(db, C("tasks"), "t" + String(i + 1).padStart(2, "0")), { title, committee, event: EV, people: [], need: n, status: "todo", due: "", note: "", by: S.me.name, at: serverTimestamp() });
+      for (const [i, [id, name]] of coms.entries()) await setDoc(doc(db, C("committees"), id), { name, desc: "", lead: "", order: i + 1 });
       if (!S.ev.length) await setDoc(doc(db, "events", EV), {
         title: "Sabah Namazı Buluşması · Ricalü'l Fecr", date: "2026-12-20", time: "07.00 - 10.00", place: "Cami Kebir",
         desc: "Namaz öncesi vaaz, ikramlar ve sürpriz hediyeler, sohbet, zikir, Kur'an-ı Kerim ve ilahi dinletisi. Konuşmacılar: Dr. Yakup Aktaş, Halil İbrahim Arslan, Ahmet Kuzu."
