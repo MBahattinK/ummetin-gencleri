@@ -72,6 +72,9 @@ button.st{min-height:32px}
 .secthead h2{font-family:Cinzel,serif;font-size:26px}
 .accform{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .accform input{flex:1 1 220px}
+.code{font:700 20px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--gold)}
+.rowbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.codein{font:700 22px/1.2 ui-monospace,Consolas,monospace!important;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;width:min(560px,94vw)}
 dialog::backdrop{background:#030814b3}
 dialog form{padding:20px;display:grid;gap:12px}

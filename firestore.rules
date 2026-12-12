@@ -1,22 +1,44 @@
 rules_version = '2';
 // Firebase konsolu > Firestore Database > Kurallar sekmesine yapıştırın.
-// KURUCU_EPOSTA yerine kendi Google e-posta adresinizi (küçük harfle) yazın.
-// Bu kişi her zaman yöneticidir; diğer sorumlular sayfadaki "Yetkililer" sekmesinden eklenir.
+// Giriş: her cihaz anonim oturum açar; sessions/{uid} belgesi o oturumu bir giriş koduna (codes/{KOD}) bağlar.
+// Kod silinince oturum anında yetkisiz kalır. KURUCU_EPOSTA yalnızca ilk yönetici kodunu oluşturmak içindir.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
-    function email() { return request.auth.token.email.lower(); }
-    function founder() { return signedIn() && email() == "KURUCU_EPOSTA"; }
-    function accPath() { return /databases/$(database)/documents/settings/access; }
-    function acc() { return get(accPath()).data; }
-    function admin() { return founder() || (signedIn() && exists(accPath()) && email() in acc().get('admins', [])); }
-    function editor() { return admin() || (signedIn() && exists(accPath()) && email() in acc().get('editors', [])); }
+    function signedIn() { return request.auth != null; }
+    function founder() { return signedIn() && request.auth.token.get('email', '') == 'KURUCU_EPOSTA' && request.auth.token.get('email_verified', false) == true; }
+    function sessPath() { return /databases/$(database)/documents/sessions/$(request.auth.uid); }
+    function hasSess() { return signedIn() && exists(sessPath()); }
+    function codePath() { return /databases/$(database)/documents/codes/$(get(sessPath()).data.code); }
+    function codeOk() { return hasSess() && exists(codePath()); }
+    function myCode() { return get(codePath()).data; }
+    function admin() { return founder() || (codeOk() && myCode().role == 'admin'); }
+    function editor() { return founder() || codeOk(); }
+    function myName() { return founder() ? 'Kurucu' : myCode().name; }
 
     match /committees/{id} { allow read: if true; allow write: if editor(); }
     match /events/{id}     { allow read: if true; allow write: if editor(); }
-    match /tasks/{id}      { allow read: if true; allow write: if editor(); }
+    match /tasks/{id} {
+      allow read: if true;
+      allow create, update: if editor() && request.resource.data.by == myName();
+      allow delete: if editor();
+    }
 
-    // E-posta listesi herkese açık değildir.
-    match /settings/access { allow read: if editor(); allow write: if admin(); }
+    // Kodu bilen okuyabilir (giriş için); listeyi yalnızca yöneticiler görür.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if admin();
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['name', 'role'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.role in ['admin', 'editor'];
+      allow delete: if admin();
+    }
+
+    // Her cihaz yalnızca kendi oturumunu, var olan bir koda bağlayabilir.
+    match /sessions/{uid} {
+      allow get, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code'])
+        && exists(/databases/$(database)/documents/codes/$(request.resource.data.code));
+    }
   }
 }
